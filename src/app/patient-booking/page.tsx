@@ -13,7 +13,7 @@ import {
     getUnavailableSlots,
 } from '@/lib/supabase/appointmentService'
 import { getAccountInfo } from '@/lib/supabase/settingsService'
-import { sendBookingConfirmationSms, sendBookingReminderSms } from '@/lib/supabase/smsService'
+import { sendBookingConfirmationSms } from '@/lib/supabase/smsService'
 import { useRealtimeAppointments } from '@/hooks/useRealtimeAppointments'
 import { LoadingSpinner } from '@/components/ui/loading-spinner'
 
@@ -605,10 +605,8 @@ function BookingFormModal({
                 console.error('SMS send error (non-blocking):', err)
             )
 
-            // // Schedule reminder SMS 
-            sendBookingReminderSms(name, phone, readableDate, selectedTime, dateStr).catch((err) =>
-                console.error('Reminder SMS scheduling error (non-blocking):', err)
-            )
+            // Reminder SMS is dispatched 2 hours before the appointment by `/api/cron/send-reminders`
+            // (so deleting the appointment automatically cancels the reminder).
 
             if (email) {
                 fetch('/api/send-confirmation', {

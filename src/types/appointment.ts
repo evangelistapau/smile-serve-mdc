@@ -7,5 +7,6 @@ export interface Appointment {
     appointment_date: string   // YYYY-MM-DD
     appointment_time: string   // e.g. "10:00 AM"
     purpose?: string
+    reminder_sent?: boolean
     created_at?: string
 }

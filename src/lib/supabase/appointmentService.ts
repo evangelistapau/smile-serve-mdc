@@ -89,6 +89,11 @@ export async function createAppointment(
         throw new Error('SLOT_TAKEN')
     }
 
+    // Skip sending a "2 hours before" reminder if booked within 2 hours of the slot
+    // (the patient already receives the immediate booking confirmation SMS).
+    const apptTimeMs = new Date(`${data.appointment_date}T${dbTime}+08:00`).getTime()
+    const isWithinTwoHours = !Number.isNaN(apptTimeMs) && apptTimeMs - Date.now() <= 2 * 60 * 60 * 1000
+
     const { error: insertError } = await supabase
         .from('appointment')
         .insert({
@@ -99,6 +104,7 @@ export async function createAppointment(
             appointment_date: data.appointment_date,
             appointment_time: dbTime,
             purpose: data.purpose || '',
+            reminder_sent: isWithinTwoHours,
         })
 
     if (insertError) {
@@ -227,6 +233,9 @@ export async function getAppointmentsForDateRange(
 }
 
 // ─── Delete an appointment ──────────────────────────────────
+// Deleting the appointment row also cancels its pending SMS reminder,
+// because reminders are dispatched 2 hours before the slot by
+// `/api/cron/send-reminders` rather than pre-queued in httpSMS.
 
 export async function deleteAppointment(id: string): Promise<boolean> {
     const { error } = await supabase
